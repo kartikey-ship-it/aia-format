@@ -8,7 +8,7 @@ Updated: 2026-05-03
 |---|---|
 | GitHub repo | ✅ Live — https://github.com/kartikey-ship-it/aia-format |
 | Release v1.0.0 | ✅ Tagged, binaries uploaded (Linux, macOS, Windows, viewer dist) |
-| CI workflows | 🔄 CI fix pushed — excluded aia-desktop from test job; separated concerns |
+| CI workflows | ✅ CI passing — test matrix (core, wasm, viewer, desktop macOS/Linux) |
 | Examples | ✅ 3 verified .AIA files |
 | SPEC.md | ✅ Published |
 
