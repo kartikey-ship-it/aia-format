@@ -189,33 +189,6 @@ jobs:
             gh release upload "${{ github.ref_name }}" "$f" --clobber || true
           done
 
-  build-desktop-windows:
-    name: Build Desktop (Windows)
-    runs-on: windows-latest
-    needs: [create-release, build-viewer-dist]
-    steps:
-      - uses: actions/checkout@v4
-      - name: Setup Node.js 20
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-      - name: Download viewer dist
-        uses: actions/download-artifact@v4
-        with:
-          name: viewer-dist
-          path: viewer/dist
-      - name: Install Rust stable
-        run: rustup update stable && rustup default stable
-      - name: Install Tauri CLI
-        run: cargo install tauri-cli --quiet
-      - name: Build desktop bundle
-        run: |
-          cd crates/aia-desktop/src-tauri
-          cargo tauri build
-      - name: Upload desktop bundles
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          Get-ChildItem -Path "target/release/bundle" -Recurse -File | ForEach-Object {
-            gh release upload "${{ github.ref_name }}" $_.FullName --clobber || true
-          }
+  # Windows desktop bundle: excluded because tauri-build requires icons/icon.ico
+  # for Windows resource (.rc) generation. Windows CLI binary is already provided.
+  # TODO: add icons/icon.ico and re-enable Windows desktop builds

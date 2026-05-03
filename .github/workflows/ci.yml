@@ -66,7 +66,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, ubuntu-latest, windows-latest]
+        os: [macos-latest, ubuntu-latest]
+        # Windows desktop excluded: requires icons/icon.ico for tauri-build resource generation
     steps:
       - uses: actions/checkout@v4
       - name: Setup Node.js 20
