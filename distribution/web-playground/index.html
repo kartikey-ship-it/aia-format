@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AIA Web Playground — Open .AIA files in your browser</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%84%3C/text%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --bg-elevated: #111111;
+      --bg-surface: #161b22;
+      --bg-hover: #1a1a2e;
+      --border: #222222;
+      --border-muted: #333333;
+      --text: #e0e0e0;
+      --text-muted: #888888;
+      --text-dim: #555555;
+      --accent: #7c83ff;
+      --accent-hover: #949bff;
+      --success: #3fb950;
+      --danger: #f85149;
+      --warning: #d29922;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 4px 24px rgba(0,0,0,0.5);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+      height: 100vh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top bar */
+    .topbar {
+      height: 52px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 1.25rem;
+      gap: 1rem;
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      backdrop-filter: blur(12px);
+    }
+    .topbar .logo {
+      font-weight: 800;
+      font-size: 1rem;
+      color: var(--accent);
+      letter-spacing: 0.3px;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .topbar .logo svg { width: 20px; height: 20px; }
+    .topbar .doc-info {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-left: 1rem;
+      padding-left: 1rem;
+      border-left: 1px solid var(--border-muted);
+    }
+    .topbar .doc-title { font-weight: 600; font-size: 0.85rem; color: #fff; }
+    .topbar .doc-meta { color: var(--text-muted); font-size: 0.75rem; }
+    .topbar .spacer { flex: 1; }
+
+    /* Trust badge */
+    .trust-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.75rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    .trust-badge.trusted {
+      background: rgba(63,185,80,0.12);
+      color: var(--success);
+      border: 1px solid rgba(63,185,80,0.25);
+    }
+    .trust-badge.untrusted {
+      background: rgba(248,81,73,0.12);
+      color: var(--danger);
+      border: 1px solid rgba(248,81,73,0.25);
+    }
+    .trust-badge.unsigned {
+      background: rgba(210,153,34,0.12);
+      color: var(--warning);
+      border: 1px solid rgba(210,153,34,0.25);
+    }
+    .trust-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .trust-dot.green { background: var(--success); box-shadow: 0 0 6px rgba(63,185,80,0.4); }
+    .trust-dot.red { background: var(--danger); box-shadow: 0 0 6px rgba(248,81,73,0.4); }
+    .trust-dot.yellow { background: var(--warning); box-shadow: 0 0 6px rgba(210,153,34,0.4); }
+
+    /* View toggle */
+    .view-toggle {
+      display: flex;
+      background: var(--bg);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      border: 1px solid var(--border-muted);
+    }
+    .view-toggle button {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 0.4rem 0.9rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-weight: 500;
+    }
+    .view-toggle button.active { background: var(--accent); color: #fff; }
+    .view-toggle button:hover:not(.active) { color: #ccc; background: #222; }
+
+    /* Main area */
+    .main { position: fixed; top: 52px; left: 0; right: 0; bottom: 0; }
+
+    /* Drop screen */
+    .drop-screen {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2rem;
+      padding: 1.5rem;
+    }
+    .drop-screen.hidden { display: none; }
+
+    .drop-zone {
+      border: 2px dashed var(--border-muted);
+      border-radius: var(--radius);
+      padding: 4rem 3rem;
+      text-align: center;
+      transition: all 0.25s cubic-bezier(0.4,0,0.2,1);
+      max-width: 520px;
+      width: 100%;
+      cursor: pointer;
+      background: var(--bg-elevated);
+      position: relative;
+    }
+    .drop-zone::before {
+      content: '';
+      position: absolute;
+      inset: -2px;
+      border-radius: var(--radius);
+      padding: 2px;
+      background: linear-gradient(135deg, var(--accent), transparent 50%);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      opacity: 0;
+      transition: opacity 0.25s;
+      pointer-events: none;
+    }
+    .drop-zone:hover::before { opacity: 0.5; }
+    .drop-zone:hover {
+      border-color: var(--border);
+      background: var(--bg-hover);
+    }
+    .drop-zone.drag-over {
+      border-color: var(--accent);
+      background: rgba(124,131,255,0.06);
+      transform: scale(1.01);
+    }
+    .drop-zone.drag-over::before { opacity: 1; }
+    .drop-zone .upload-icon {
+      width: 56px; height: 56px;
+      margin: 0 auto 1.25rem;
+      color: var(--accent);
+      opacity: 0.8;
+    }
+    .drop-zone h2 { font-size: 1.4rem; margin-bottom: 0.5rem; color: #fff; font-weight: 700; }
+    .drop-zone p { color: var(--text-dim); font-size: 0.9rem; line-height: 1.6; }
+    .drop-zone .formats {
+      display: flex; gap: 0.5rem; justify-content: center; margin-top: 1.5rem;
+    }
+    .badge {
+      background: var(--bg-hover);
+      border: 1px solid var(--border-muted);
+      padding: 0.35rem 0.7rem;
+      border-radius: 6px;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.75rem;
+      color: var(--accent);
+      font-weight: 500;
+    }
+    input[type="file"] { display: none; }
+
+    /* Info panel */
+    .info-panel {
+      max-width: 520px;
+      width: 100%;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.5rem;
+      position: relative;
+      animation: slideUp 0.4s ease-out;
+    }
+    .info-panel.hidden { display: none; }
+    .info-panel h3 {
+      font-size: 0.95rem;
+      color: #fff;
+      margin-bottom: 0.6rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .info-panel h3 svg { width: 18px; height: 18px; color: var(--accent); flex-shrink: 0; }
+    .info-panel p { color: var(--text-muted); font-size: 0.85rem; line-height: 1.6; margin-bottom: 0.5rem; }
+    .info-panel ul {
+      list-style: none;
+      padding: 0;
+      margin: 0.5rem 0 0;
+    }
+    .info-panel li {
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      padding: 0.2rem 0;
+      padding-left: 1.1rem;
+      position: relative;
+    }
+    .info-panel li::before {
+      content: '\2022';
+      position: absolute;
+      left: 0;
+      color: var(--accent);
+    }
+    .info-panel .close-btn {
+      position: absolute;
+      top: 0.75rem;
+      right: 0.75rem;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 0.25rem;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+    }
+    .info-panel .close-btn:hover { color: #fff; background: var(--border-muted); }
+    .info-panel .close-btn svg { width: 16px; height: 16px; }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Security warning overlay */
+    .security-warning {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg);
+      padding: 1.5rem;
+    }
+    .security-warning.hidden { display: none; }
+    .warning-box {
+      max-width: 520px;
+      width: 100%;
+      background: var(--bg-surface);
+      border: 1px solid var(--danger);
+      border-radius: var(--radius);
+      padding: 2.25rem;
+      text-align: center;
+      box-shadow: var(--shadow);
+      animation: slideUp 0.3s ease-out;
+    }
+    .warning-box .warn-icon {
+      width: 48px; height: 48px;
+      color: var(--danger);
+      margin: 0 auto 1rem;
+    }
+    .warning-box h2 { color: var(--danger); margin-bottom: 0.75rem; font-size: 1.2rem; }
+    .warning-box p { color: #8b949e; margin-bottom: 0.75rem; font-size: 0.9rem; line-height: 1.6; }
+    .warning-box .detail {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.9rem;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.8rem;
+      color: var(--danger);
+      margin: 1.25rem 0;
+      text-align: left;
+      word-break: break-all;
+      line-height: 1.5;
+    }
+    .warning-box .actions {
+      display: flex;
+      gap: 0.75rem;
+      justify-content: center;
+      margin-top: 0.5rem;
+    }
+    .warning-box button {
+      background: var(--danger);
+      border: none;
+      color: #fff;
+      padding: 0.55rem 1.75rem;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+      transition: opacity 0.15s;
+    }
+    .warning-box button:hover { opacity: 0.9; }
+    .warning-box button.secondary {
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+      border: 1px solid var(--border-muted);
+    }
+    .warning-box button.secondary:hover { background: var(--border-muted); color: #fff; }
+
+    /* Content views */
+    .content { height: 100%; display: none; }
+    .content.visible { display: block; }
+    .interactive-view { width: 100%; height: 100%; }
+    .interactive-view iframe {
+      width: 100%; height: 100%; border: none;
+    }
+    .pdf-view {
+      width: 100%; height: 100%;
+      display: flex; flex-direction: column; align-items: center;
+      background: #1a1a1a;
+    }
+    .pdf-view iframe {
+      width: 100%; height: 100%; border: none;
+    }
+
+    /* Loading */
+    .loading {
+      height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-dim); font-size: 0.9rem;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .loading.hidden { display: none; }
+    .spinner {
+      width: 32px; height: 32px;
+      border: 3px solid var(--border-muted);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    .loading p { font-size: 0.85rem; color: var(--text-muted); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Footer hint */
+    .footer-hint {
+      position: absolute;
+      bottom: 1rem;
+      left: 0; right: 0;
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 0.75rem;
+      pointer-events: none;
+    }
+    .footer-hint a { color: var(--text-muted); pointer-events: auto; text-decoration: none; }
+    .footer-hint a:hover { color: var(--accent); text-decoration: underline; }
+
+    /* Responsive */
+    @media (max-width: 640px) {
+      .topbar { padding: 0 0.75rem; }
+      .topbar .doc-info { margin-left: 0.5rem; padding-left: 0.5rem; }
+      .drop-zone { padding: 3rem 1.5rem; }
+      .warning-box { padding: 1.5rem; }
+      .info-panel { padding: 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+      AIA Web Playground
+    </div>
+    <div class="doc-info" id="doc-info" style="display:none">
+      <div>
+        <div class="doc-title" id="doc-title"></div>
+        <div class="doc-meta" id="doc-meta"></div>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <div id="trust-container" style="display:none">
+      <div class="trust-badge" id="trust-badge"></div>
+    </div>
+    <div class="view-toggle" id="view-toggle" style="display:none">
+      <button id="btn-interactive" class="active" onclick="switchView('interactive')">Interactive</button>
+      <button id="btn-pdf" onclick="switchView('pdf')">PDF</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="drop-screen" id="drop-screen">
+      <div class="drop-zone" id="drop-zone">
+        <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <h2>Open an .AIA file</h2>
+        <p>Drop a compiled interactive document here, or click to browse.<br>All processing happens in your browser — nothing is uploaded.</p>
+        <div class="formats">
+          <span class="badge">.AIA v1</span>
+          <span class="badge">PDF polyglot</span>
+        </div>
+        <input type="file" id="file-input" accept=".aia,.pdf" />
+      </div>
+
+      <div class="info-panel" id="info-panel">
+        <button class="close-btn" id="info-close" title="Dismiss">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+        <h3>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          What is AIA?
+        </h3>
+        <p>AIA (Application-Integrated Archive) is a compiled document format that merges an interactive web app with a printable PDF into a single file. Open it anywhere — no installation required.</p>
+        <ul>
+          <li>Self-contained interactive documents with HTML, CSS, and JS</li>
+          <li>PDF polyglot: reads as a normal PDF in legacy viewers</li>
+          <li>Cryptographic signatures (Ed25519) for provenance</li>
+          <li>Sandboxed rendering with strict content security policies</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="loading hidden" id="loading">
+      <div class="spinner"></div>
+      <p id="loading-text">Verifying document...</p>
+    </div>
+
+    <div class="security-warning hidden" id="security-warning">
+      <div class="warning-box">
+        <svg class="warn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <h2 id="warning-title"></h2>
+        <p id="warning-message"></p>
+        <div class="detail" id="warning-detail"></div>
+        <div class="actions">
+          <button id="warn-block" onclick="blockDocument()">Block</button>
+          <button id="warn-override" class="secondary" onclick="overrideWarning()">Open anyway</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="content" id="view-interactive">
+      <div class="interactive-view">
+        <iframe id="interactive-frame"></iframe>
+      </div>
+    </div>
+    <div class="content" id="view-pdf">
+      <div class="pdf-view">
+        <iframe id="pdf-frame"></iframe>
+      </div>
+    </div>
+
+    <div class="footer-hint" id="footer-hint">
+      <span id="footer-text">Privacy-first: files never leave your device</span>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STATE = {
+        doc: null,
+        verificationStatus: null,
+        blocked: false,
+      };
+
+      // ============================================================
+      // PARSERS
+      // ============================================================
+      function readU32(d, o) { return d[o] | (d[o + 1] << 8) | (d[o + 2] << 16) | (d[o + 3] << 24); }
+      function readU64(d, o) { return BigInt(readU32(d, o)) | (BigInt(readU32(d, o + 4)) << 32n); }
+
+      function parseWebBundle(data) {
+        let p = 0;
+        const count = readU32(data, p); p += 4;
+        const idxLen = readU32(data, p); p += 4;
+        const index = new TextDecoder().decode(data.slice(p, p + idxLen)); p += idxLen;
+        const assets = [];
+        for (let i = 0; i < count; i++) {
+          const pl = data[p]; p++;
+          const path = new TextDecoder().decode(data.slice(p, p + pl)); p += pl;
+          const ml = data[p]; p++;
+          const mime = new TextDecoder().decode(data.slice(p, p + ml)); p += ml;
+          const dl = readU32(data, p); p += 4;
+          assets.push({ path, mime, data: data.slice(p, p + dl) }); p += dl;
+        }
+        const metaLen = readU32(data, p); p += 4;
+        const meta = JSON.parse(new TextDecoder().decode(data.slice(p, p + metaLen)));
+        return { index, assets, metadata: meta };
+      }
+
+      function findAiaSections(data) {
+        const marker = new TextEncoder().encode('%%AIA-SECTIONS%%');
+        let pos = -1;
+        for (let i = 0; i < data.length - marker.length; i++) {
+          let ok = true;
+          for (let j = 0; j < marker.length; j++) { if (data[i + j] !== marker[j]) { ok = false; break; } }
+          if (ok) { pos = i; break; }
+        }
+        if (pos === -1) return null;
+        const tStart = pos + marker.length;
+        const count = data[tStart] | (data[tStart + 1] << 8);
+        const sections = [];
+        let off = tStart + 2;
+        for (let i = 0; i < count; i++) {
+          sections.push({
+            type: data[off],
+            offset: Number(readU64(data, off + 1)),
+            length: Number(readU64(data, off + 9)),
+          });
+          off += 49;
+        }
+        return sections;
+      }
+
+      function findSignature(data) {
+        const sigMarker = new TextEncoder().encode('%%AIA-SIG%%');
+        for (let i = 0; i < data.length - sigMarker.length; i++) {
+          let ok = true;
+          for (let j = 0; j < sigMarker.length; j++) { if (data[i + j] !== sigMarker[j]) { ok = false; break; } }
+          if (ok) {
+            const sigLenOff = i + sigMarker.length;
+            const sigLen = readU32(data, sigLenOff);
+            const sigData = data.slice(sigLenOff + 4, sigLenOff + 4 + sigLen);
+            try {
+              return JSON.parse(new TextDecoder().decode(sigData));
+            } catch (e) { return null; }
+          }
+        }
+        return null;
+      }
+
+      function parseAia(data) {
+        const isNative = data[0] === 0x41 && data[1] === 0x49 && data[2] === 0x41 && data[3] === 0x01;
+        const isPdf = data[0] === 0x25 && data[1] === 0x50 && data[2] === 0x44 && data[3] === 0x46;
+
+        let sections;
+        if (isNative) {
+          const count = data[4] | (data[5] << 8);
+          sections = [];
+          let off = 6;
+          for (let i = 0; i < count; i++) {
+            sections.push({
+              type: data[off],
+              offset: Number(readU64(data, off + 1)),
+              length: Number(readU64(data, off + 9)),
+            });
+            off += 49;
+          }
+        } else if (isPdf) {
+          sections = findAiaSections(data);
+          if (!sections) throw new Error('Not a valid AIA file');
+        } else {
+          throw new Error('Not a valid .AIA file');
+        }
+
+        const hdr = sections.find(s => s.type === 0x01);
+        const wb = sections.find(s => s.type === 0x02);
+        if (!hdr || !wb) throw new Error('Missing required sections');
+
+        const header = JSON.parse(new TextDecoder().decode(data.slice(hdr.offset, hdr.offset + hdr.length)));
+        const bundle = parseWebBundle(data.slice(wb.offset, wb.offset + wb.length));
+        const signature = findSignature(data);
+
+        return {
+          header, bundle, signature,
+          format: isPdf ? 'polyglot' : 'native',
+          pdfData: isPdf ? data : null,
+          rawData: data,
+        };
+      }
+
+      // ============================================================
+      // SECURITY: SHA-256 verification (browser-native)
+      // ============================================================
+      async function sha256Hex(data) {
+        const hash = await crypto.subtle.digest('SHA-256', data);
+        return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+
+      function stripSignature(data) {
+        const sigMarker = new TextEncoder().encode('%%AIA-SIG%%');
+        for (let i = 0; i < data.length - sigMarker.length; i++) {
+          let ok = true;
+          for (let j = 0; j < sigMarker.length; j++) { if (data[i + j] !== sigMarker[j]) { ok = false; break; } }
+          if (ok) {
+            const sigLenOff = i + sigMarker.length;
+            const sigLen = readU32(data, sigLenOff);
+            const sigTotal = sigMarker.length + 4 + sigLen;
+            const result = new Uint8Array(data.length - sigTotal);
+            result.set(data.slice(0, i), 0);
+            result.set(data.slice(i + sigTotal), i);
+            return result;
+          }
+        }
+        return data;
+      }
+
+      async function verifyDocument(doc) {
+        const result = { signed: false, valid: false, tampered: false, error: null, signer: null };
+
+        if (!doc.signature) {
+          result.error = 'Document is not signed — origin cannot be verified';
+          return result;
+        }
+
+        result.signed = true;
+        result.signer = doc.signature.signer_id;
+
+        const signableContent = stripSignature(doc.rawData);
+        const contentHash = await sha256Hex(signableContent);
+        if (contentHash !== doc.signature.content_hash) {
+          result.tampered = true;
+          result.error = 'Content hash mismatch — document has been modified after signing';
+          return result;
+        }
+
+        try {
+          const pubKeyBytes = new Uint8Array(
+            doc.signature.public_key.match(/.{2}/g).map(b => parseInt(b, 16))
+          );
+          const sigBytes = new Uint8Array(
+            doc.signature.signature.match(/.{2}/g).map(b => parseInt(b, 16))
+          );
+
+          const cryptoKey = await crypto.subtle.importKey(
+            'raw', pubKeyBytes,
+            { name: 'Ed25519' },
+            false, ['verify']
+          );
+
+          const valid = await crypto.subtle.verify(
+            'Ed25519', cryptoKey, sigBytes, signableContent
+          );
+
+          result.valid = valid;
+          if (!valid) result.error = 'Ed25519 signature verification failed';
+        } catch (e) {
+          result.error = `Signature verification error: ${e.message}`;
+        }
+
+        return result;
+      }
+
+      // ============================================================
+      // RENDERING
+      // ============================================================
+      function renderInteractive(doc) {
+        const frame = document.getElementById('interactive-frame');
+        let html = doc.bundle.index;
+
+        for (const a of doc.bundle.assets) {
+          const blob = new Blob([a.data], { type: a.mime });
+          const url = URL.createObjectURL(blob);
+          html = html.replaceAll(a.path, url);
+        }
+
+        const cspTag = `<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none';">`;
+        html = html.replace('<head>', `<head>\n${cspTag}`);
+
+        frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups');
+        frame.removeAttribute('src');
+
+        const docFrame = frame.contentDocument || frame.contentWindow?.document;
+        docFrame.open();
+        docFrame.write(html);
+        docFrame.close();
+      }
+
+      function renderPdf(doc) {
+        const frame = document.getElementById('pdf-frame');
+        if (!doc.pdfData) {
+          frame.srcdoc = `<!DOCTYPE html><html><body style="background:#1a1a1a;color:#555;display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;margin:0">Native AIA format — no PDF face available</body></html>`;
+          return;
+        }
+        const blob = new Blob([doc.pdfData], { type: 'application/pdf' });
+        frame.src = URL.createObjectURL(blob);
+      }
+
+      // ============================================================
+      // UI
+      // ============================================================
+      function setTrustBadge(verification) {
+        const container = document.getElementById('trust-container');
+        const badge = document.getElementById('trust-badge');
+        container.style.display = 'block';
+
+        if (verification.valid) {
+          badge.className = 'trust-badge trusted';
+          badge.innerHTML = '<span class="trust-dot green"></span>Signed & Verified';
+        } else if (verification.tampered) {
+          badge.className = 'trust-badge untrusted';
+          badge.innerHTML = '<span class="trust-dot red"></span>TAMPERED';
+        } else if (verification.signed) {
+          badge.className = 'trust-badge untrusted';
+          badge.innerHTML = '<span class="trust-dot red"></span>Invalid Signature';
+        } else {
+          badge.className = 'trust-badge unsigned';
+          badge.innerHTML = '<span class="trust-dot yellow"></span>Unsigned';
+        }
+      }
+
+      function showWarning(verification) {
+        document.getElementById('drop-screen').classList.add('hidden');
+        document.getElementById('loading').classList.add('hidden');
+        const warn = document.getElementById('security-warning');
+        warn.classList.remove('hidden');
+
+        if (verification.tampered) {
+          document.getElementById('warning-title').textContent = 'Document Modified After Signing';
+          document.getElementById('warning-message').textContent =
+            'This document was signed but the content has been altered. The original author did not create this version.';
+          document.getElementById('warning-detail').textContent = verification.error;
+        } else {
+          document.getElementById('warning-title').textContent = 'Unverified Document';
+          document.getElementById('warning-message').textContent =
+            'This document is not signed. Its origin cannot be verified. It may contain arbitrary code.';
+          document.getElementById('warning-detail').textContent = verification.error;
+        }
+      }
+
+      let pendingDoc = null;
+
+      function blockDocument() {
+        document.getElementById('security-warning').classList.add('hidden');
+        document.getElementById('drop-screen').classList.remove('hidden');
+        pendingDoc = null;
+      }
+
+      function overrideWarning() {
+        if (!pendingDoc) return;
+        document.getElementById('security-warning').classList.add('hidden');
+        showDocument(pendingDoc);
+        pendingDoc = null;
+      }
+
+      function showDocument(doc) {
+        document.getElementById('doc-title').textContent = doc.header.title;
+        document.getElementById('doc-meta').textContent =
+          `${doc.header.author} \u00b7 ${doc.format} \u00b7 v${doc.header.version}`;
+        document.getElementById('doc-info').style.display = 'flex';
+        document.getElementById('view-toggle').style.display = 'flex';
+        document.getElementById('footer-hint').style.display = 'none';
+
+        renderInteractive(doc);
+        renderPdf(doc);
+        document.getElementById('loading').classList.add('hidden');
+        switchView('interactive');
+      }
+
+      // ============================================================
+      // LOAD
+      // ============================================================
+      async function loadFile(file) {
+        document.getElementById('drop-screen').classList.add('hidden');
+        document.getElementById('loading').classList.remove('hidden');
+        document.getElementById('security-warning').classList.add('hidden');
+        document.getElementById('loading-text').textContent = 'Parsing document...';
+
+        try {
+          const buf = await file.arrayBuffer();
+          const data = new Uint8Array(buf);
+          const doc = parseAia(data);
+          STATE.doc = doc;
+
+          document.getElementById('loading-text').textContent = 'Verifying signature...';
+          const verification = await verifyDocument(doc);
+          STATE.verificationStatus = verification;
+          setTrustBadge(verification);
+
+          if (verification.valid) {
+            showDocument(doc);
+          } else if (verification.tampered) {
+            pendingDoc = doc;
+            showWarning(verification);
+          } else {
+            pendingDoc = doc;
+            showWarning(verification);
+          }
+        } catch (e) {
+          document.getElementById('loading').classList.add('hidden');
+          document.getElementById('drop-screen').classList.remove('hidden');
+          alert('Error: ' + e.message);
+        }
+      }
+
+      function switchView(view) {
+        document.getElementById('view-pdf').classList.remove('visible');
+        document.getElementById('view-interactive').classList.remove('visible');
+        document.getElementById('view-' + view).classList.add('visible');
+        document.getElementById('btn-pdf').classList.toggle('active', view === 'pdf');
+        document.getElementById('btn-interactive').classList.toggle('active', view === 'interactive');
+      }
+
+      // ============================================================
+      // EVENTS
+      // ============================================================
+      const dz = document.getElementById('drop-zone');
+      const fi = document.getElementById('file-input');
+
+      dz.addEventListener('click', () => fi.click());
+      dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+      dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+      dz.addEventListener('drop', e => {
+        e.preventDefault();
+        dz.classList.remove('drag-over');
+        const f = e.dataTransfer?.files[0];
+        if (f) loadFile(f);
+      });
+      fi.addEventListener('change', e => {
+        const f = e.target.files?.[0];
+        if (f) loadFile(f);
+        fi.value = '';
+      });
+
+      // Prevent default browser drag-and-drop behavior
+      document.addEventListener('dragover', e => e.preventDefault());
+      document.addEventListener('drop', e => {
+        if (e.target.closest('.drop-zone')) return;
+        e.preventDefault();
+      });
+
+      // Info panel dismiss
+      const infoPanel = document.getElementById('info-panel');
+      const infoClose = document.getElementById('info-close');
+      if (localStorage.getItem('aia-info-dismissed') === '1') {
+        infoPanel.classList.add('hidden');
+      }
+      infoClose.addEventListener('click', () => {
+        infoPanel.classList.add('hidden');
+        try { localStorage.setItem('aia-info-dismissed', '1'); } catch (e) {}
+      });
+
+      // Expose to window for onclick handlers
+      window.switchView = switchView;
+      window.blockDocument = blockDocument;
+      window.overrideWarning = overrideWarning;
+    })();
+  </script>
+</body>
+</html>

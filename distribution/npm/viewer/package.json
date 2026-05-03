@@ -1,0 +1,30 @@
+{
+  "name": "@aia/viewer",
+  "version": "1.0.0",
+  "description": "Embeddable AIA viewer component for the browser",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@aia/parser": "file:../parser",
+    "@types/node": "^25.6.0",
+    "typescript": "^6.0.3"
+  },
+  "keywords": [
+    "aia",
+    "viewer",
+    "document-format",
+    "embeddable"
+  ],
+  "author": "",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
+}

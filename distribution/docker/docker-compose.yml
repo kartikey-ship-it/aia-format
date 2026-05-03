@@ -1,0 +1,22 @@
+version: "3.8"
+
+services:
+  aia:
+    image: aia-format/toolchain:latest
+    build:
+      context: ../../aia
+      dockerfile: ../distribution/docker/Dockerfile
+    volumes:
+      - .:/work
+    working_dir: /work
+
+  # Alternative service that uses aia-build as the entrypoint
+  aia-build:
+    image: aia-format/toolchain:latest
+    build:
+      context: ../../aia
+      dockerfile: ../distribution/docker/Dockerfile
+    volumes:
+      - .:/work
+    working_dir: /work
+    entrypoint: ["/usr/local/bin/aia-build"]

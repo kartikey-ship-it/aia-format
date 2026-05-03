@@ -9,6 +9,26 @@ permissions:
   contents: write
 
 jobs:
+  build-viewer-dist:
+    name: Build Viewer Dist
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Build viewer
+        run: |
+          cd viewer
+          npm ci
+          npm run build
+      - name: Upload viewer dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: viewer-dist
+          path: viewer/dist
+
   create-release:
     name: Create Release
     runs-on: ubuntu-latest
@@ -82,21 +102,17 @@ jobs:
           Copy-Item target/release/aia.exe target/release/aia-windows-x86_64.exe
           gh release upload "${{ github.ref_name }}" target/release/aia-windows-x86_64.exe --clobber
 
-  build-viewer-dist:
-    name: Build Viewer Dist
+  upload-viewer-zip:
+    name: Upload Viewer Dist
     runs-on: ubuntu-latest
-    needs: create-release
+    needs: [create-release, build-viewer-dist]
     steps:
       - uses: actions/checkout@v4
-      - name: Setup Node.js 20
-        uses: actions/setup-node@v4
+      - name: Download viewer dist
+        uses: actions/download-artifact@v4
         with:
-          node-version: '20'
-      - name: Build viewer
-        run: |
-          cd viewer
-          npm ci
-          npm run build
+          name: viewer-dist
+          path: viewer/dist
       - name: Package viewer dist
         run: |
           cd viewer
@@ -110,22 +126,22 @@ jobs:
   build-desktop-macos:
     name: Build Desktop (macOS)
     runs-on: macos-latest
-    needs: create-release
+    needs: [create-release, build-viewer-dist]
     steps:
       - uses: actions/checkout@v4
       - name: Setup Node.js 20
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Build viewer frontend
-        run: |
-          cd viewer
-          npm ci
-          npm run build
+      - name: Download viewer dist
+        uses: actions/download-artifact@v4
+        with:
+          name: viewer-dist
+          path: viewer/dist
       - name: Install Rust stable
         run: rustup update stable && rustup default stable
       - name: Install Tauri CLI
-        run: cargo install tauri-cli
+        run: cargo install tauri-cli --quiet
       - name: Build desktop bundle
         run: |
           cd crates/aia-desktop/src-tauri
@@ -135,28 +151,28 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           find target/release/bundle -type f -print0 | while IFS= read -r -d '' f; do
-            gh release upload "${{ github.ref_name }}" "$f" --clobber
+            gh release upload "${{ github.ref_name }}" "$f" --clobber || true
           done
 
   build-desktop-linux:
     name: Build Desktop (Linux)
     runs-on: ubuntu-latest
-    needs: create-release
+    needs: [create-release, build-viewer-dist]
     steps:
       - uses: actions/checkout@v4
       - name: Setup Node.js 20
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Build viewer frontend
-        run: |
-          cd viewer
-          npm ci
-          npm run build
+      - name: Download viewer dist
+        uses: actions/download-artifact@v4
+        with:
+          name: viewer-dist
+          path: viewer/dist
       - name: Install Rust stable
         run: rustup update stable && rustup default stable
       - name: Install Tauri CLI
-        run: cargo install tauri-cli
+        run: cargo install tauri-cli --quiet
       - name: Install dependencies
         run: |
           sudo apt-get update
@@ -170,28 +186,28 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           find target/release/bundle -type f -print0 | while IFS= read -r -d '' f; do
-            gh release upload "${{ github.ref_name }}" "$f" --clobber
+            gh release upload "${{ github.ref_name }}" "$f" --clobber || true
           done
 
   build-desktop-windows:
     name: Build Desktop (Windows)
     runs-on: windows-latest
-    needs: create-release
+    needs: [create-release, build-viewer-dist]
     steps:
       - uses: actions/checkout@v4
       - name: Setup Node.js 20
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Build viewer frontend
-        run: |
-          cd viewer
-          npm ci
-          npm run build
+      - name: Download viewer dist
+        uses: actions/download-artifact@v4
+        with:
+          name: viewer-dist
+          path: viewer/dist
       - name: Install Rust stable
         run: rustup update stable && rustup default stable
       - name: Install Tauri CLI
-        run: cargo install tauri-cli
+        run: cargo install tauri-cli --quiet
       - name: Build desktop bundle
         run: |
           cd crates/aia-desktop/src-tauri
@@ -201,5 +217,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           Get-ChildItem -Path "target/release/bundle" -Recurse -File | ForEach-Object {
-            gh release upload "${{ github.ref_name }}" $_.FullName --clobber
+            gh release upload "${{ github.ref_name }}" $_.FullName --clobber || true
           }

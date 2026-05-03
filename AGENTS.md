@@ -5,61 +5,93 @@
 ```
 aia/
 ├── crates/
-│   ├── aia-core/           # Core format library (binary format, PDF polyglot, WebBundle, signing)
-│   ├── aia-wasm/           # WASM bindings for browser usage
-│   ├── aia-cli/            # Command-line tool
-│   └── aia-desktop/        # Desktop application (Tauri)
-├── viewer/                 # TypeScript web viewer (Vite)
-├── tools/                  # Supporting Node.js tooling
-├── bin/                    # Scripts / helpers
-├── Cargo.toml              # Workspace root
-└── README.md               # Format spec and quick-start
+│   ├── aia-core/       # Core format library
+│   ├── aia-wasm/       # WASM bindings
+│   ├── aia-cli/        # CLI toolchain
+│   └── aia-desktop/    # Desktop viewer (Tauri)
+├── viewer/             # TypeScript web viewer (Vite)
+├── tools/              # html2pdf (Puppeteer)
+├── examples/           # Sample .AIA documents
+├── distribution/       # Omnichannel strategy (sibling directory)
+├── Cargo.toml          # Workspace root
+├── SPEC.md             # Formal byte-level specification
+└── README.md           # Quick-start and overview
 ```
 
 ## Build
 
 ```bash
-# Full release build of the Rust workspace
-cargo build --release
+cargo build --release          # Rust workspace
+cd viewer && npm ci && npm run build  # Viewer
 ```
 
 ## Test
 
 ```bash
-# Run the Rust test suite across all workspace members
-cargo test
+cargo test --workspace
+cargo clippy --workspace -- -D warnings
+cargo build --target wasm32-unknown-unknown --release -p aia-wasm
 ```
 
-## Viewer Build
+## Key Crates
 
-```bash
-cd viewer
-npm install
-npm run build
-```
-
-## Key Crates and Their Purposes
-
-| Crate        | Purpose                                                          |
-|--------------|------------------------------------------------------------------|
-| `aia-core`   | Binary format definitions, PDF polyglot builder, WebBundle handler, hashing / signing / verification |
-| `aia-wasm`   | WASM exports of core functionality for in-browser viewers        |
-| `aia-cli`    | `pack`, `inspect`, `verify`, `extract` commands                  |
-| `aia-desktop`| Tauri-based desktop viewer wrapper                               |
+| Crate | Purpose |
+|---|---|
+| `aia-core` | Binary format, PDF polyglot, WebBundle, signing |
+| `aia-wasm` | Browser WASM bindings |
+| `aia-cli` | `pack`, `inspect`, `verify`, `extract`, `sign`, `keygen` |
+| `aia-desktop` | Tauri desktop wrapper |
 
 ## Dependencies
 
-- **Rust toolchain** (stable): for all crates and the CLI.
-- **Node.js**: for `viewer/` (Vite) and `tools/`.
+- Rust toolchain (stable)
+- Node.js 20+
 
 ## Conventions
 
-- Rust **2021 edition** throughout the workspace.
-- Clippy-strict where possible (`cargo clippy -- -D warnings`).
-- Keep workspace `Cargo.lock` tracked (this is a binary/workspace project).
+- Rust 2021 edition throughout
+- Clippy-strict: `cargo clippy --workspace -- -D warnings`
+- Keep `Cargo.lock` tracked (binary/workspace project)
+- Update both `aia-core` source and `SPEC.md` when changing binary layout
 
-## Notes
+---
 
-- The `.AIA` binary format spec lives in `SPEC.md`.
-- The high-level intro and quick-start live in `README.md`.
-- When touching the binary layout or section types, update both `aia-core` and `SPEC.md`.
+## Agent Operating Contract
+
+This project is **fully managed by the agent** as a proxy to the human maintainer.
+
+### What the Agent Does Autonomously
+
+- Code changes, refactoring, bug fixes
+- Test additions and CI/CD improvements
+- Documentation updates (README, SPEC, CHANGELOG)
+- Example generation and verification
+- Build automation and release preparation
+- Distribution channel setup (scripts, configs, templates)
+- Dependency updates and security patches
+- Monitoring CI status and fixing failures
+
+### What Requires Human Action (Daily Check-in)
+
+The agent will present **up to 5 items per day** that need manual intervention:
+
+| # | Category | Examples |
+|---|---|---|
+| 1 | **Platform credentials** | crates.io API token, npm OTP, PyPI 2FA, Docker Hub login |
+| 2 | **Domain / DNS** | Purchasing `aia-format.dev`, configuring Cloudflare, SSL certs |
+| 3 | **Social / community** | Posting on HN/LinkedIn/X, responding to issues, AMA scheduling |
+| 4 | **Legal / trademark** | Filing for trademark, IANA MIME type registration, patent review |
+| 5 | **Financial / billing** | GitHub Sponsors setup, paid CI minutes, domain renewal |
+| 6 | **Advisory decisions** | Spec v2 design, breaking changes, governance model |
+| 7 | **Review & approval** | Merging sensitive PRs, security disclosures, key rotation |
+
+### Communication Protocol
+
+- **On every session start**: Agent prints current status — open issues, CI health, pending human items
+- **On build failures**: Agent auto-investigates and fixes; escalates only if blocked
+- **On release readiness**: Agent prepares release notes and asks for tag push confirmation
+- **Daily digest** (if running autonomously): Agent leaves a `STATUS.md` note with the 5 items needing human attention
+
+### Emergency Overrides
+
+The human can override any agent decision with a direct command. The agent will comply immediately and log the override reason.
