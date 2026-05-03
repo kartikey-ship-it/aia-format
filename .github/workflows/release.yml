@@ -1,0 +1,205 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  create-release:
+    name: Create Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" \
+            --title "Release ${{ github.ref_name }}" \
+            --generate-notes
+
+  build-cli-linux:
+    name: Build CLI (Linux x86_64)
+    runs-on: ubuntu-latest
+    needs: create-release
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust stable
+        run: rustup update stable && rustup default stable
+      - name: Build Linux CLI
+        run: cargo build --release --bin aia
+      - name: Upload Linux CLI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp target/release/aia target/release/aia-linux-x86_64
+          gh release upload "${{ github.ref_name }}" target/release/aia-linux-x86_64 --clobber
+
+  build-cli-macos:
+    name: Build CLI (macOS universal)
+    runs-on: macos-latest
+    needs: create-release
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust stable
+        run: rustup update stable && rustup default stable
+      - name: Add macOS targets
+        run: rustup target add x86_64-apple-darwin aarch64-apple-darwin
+      - name: Build macOS x86_64
+        run: cargo build --release --bin aia --target x86_64-apple-darwin
+      - name: Build macOS aarch64
+        run: cargo build --release --bin aia --target aarch64-apple-darwin
+      - name: Create universal binary
+        run: |
+          lipo -create \
+            target/x86_64-apple-darwin/release/aia \
+            target/aarch64-apple-darwin/release/aia \
+            -output target/release/aia-macos-universal
+      - name: Upload macOS CLI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${{ github.ref_name }}" target/release/aia-macos-universal --clobber
+
+  build-cli-windows:
+    name: Build CLI (Windows x86_64)
+    runs-on: windows-latest
+    needs: create-release
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust stable
+        run: rustup update stable && rustup default stable
+      - name: Build Windows CLI
+        run: cargo build --release --bin aia
+      - name: Upload Windows CLI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Copy-Item target/release/aia.exe target/release/aia-windows-x86_64.exe
+          gh release upload "${{ github.ref_name }}" target/release/aia-windows-x86_64.exe --clobber
+
+  build-viewer-dist:
+    name: Build Viewer Dist
+    runs-on: ubuntu-latest
+    needs: create-release
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Build viewer
+        run: |
+          cd viewer
+          npm ci
+          npm run build
+      - name: Package viewer dist
+        run: |
+          cd viewer
+          zip -r ../viewer-dist.zip dist
+      - name: Upload viewer dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${{ github.ref_name }}" viewer-dist.zip --clobber
+
+  build-desktop-macos:
+    name: Build Desktop (macOS)
+    runs-on: macos-latest
+    needs: create-release
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Build viewer frontend
+        run: |
+          cd viewer
+          npm ci
+          npm run build
+      - name: Install Rust stable
+        run: rustup update stable && rustup default stable
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli
+      - name: Build desktop bundle
+        run: |
+          cd crates/aia-desktop/src-tauri
+          cargo tauri build
+      - name: Upload desktop bundles
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          find target/release/bundle -type f -print0 | while IFS= read -r -d '' f; do
+            gh release upload "${{ github.ref_name }}" "$f" --clobber
+          done
+
+  build-desktop-linux:
+    name: Build Desktop (Linux)
+    runs-on: ubuntu-latest
+    needs: create-release
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Build viewer frontend
+        run: |
+          cd viewer
+          npm ci
+          npm run build
+      - name: Install Rust stable
+        run: rustup update stable && rustup default stable
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - name: Build desktop bundle
+        run: |
+          cd crates/aia-desktop/src-tauri
+          cargo tauri build
+      - name: Upload desktop bundles
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          find target/release/bundle -type f -print0 | while IFS= read -r -d '' f; do
+            gh release upload "${{ github.ref_name }}" "$f" --clobber
+          done
+
+  build-desktop-windows:
+    name: Build Desktop (Windows)
+    runs-on: windows-latest
+    needs: create-release
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Build viewer frontend
+        run: |
+          cd viewer
+          npm ci
+          npm run build
+      - name: Install Rust stable
+        run: rustup update stable && rustup default stable
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli
+      - name: Build desktop bundle
+        run: |
+          cd crates/aia-desktop/src-tauri
+          cargo tauri build
+      - name: Upload desktop bundles
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Get-ChildItem -Path "target/release/bundle" -Recurse -File | ForEach-Object {
+            gh release upload "${{ github.ref_name }}" $_.FullName --clobber
+          }

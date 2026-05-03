@@ -1,0 +1,24 @@
+# Build artifacts
+/target
+dist/
+
+# Node.js
+**/node_modules/
+
+# AIA files
+*.aia
+
+# OS files
+.DS_Store
+
+# Logs
+*.log
+
+# IDEs
+.idea/
+.vscode/
+
+# Cargo.lock — usually committed for binaries/workspaces, ignored for libraries.
+# This is a workspace with binaries and a desktop app, so keep it tracked.
+# Uncomment the next line only if you decide to treat crates as pure libraries.
+# Cargo.lock

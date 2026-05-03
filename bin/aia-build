@@ -1,0 +1,49 @@
+#!/bin/bash
+# aia-build — One-command build: HTML → PDF → .AIA
+# Usage: aia-build --html report.html --title "My Report" --author "You" -o report.aia
+
+set -e
+
+AIA_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+HTML2PDF="$AIA_ROOT/tools/html2pdf.mjs"
+AIA_CLI="$AIA_ROOT/target/release/aia"
+
+HTML=""
+TITLE="Untitled"
+AUTHOR="Unknown"
+OUTPUT="document.aia"
+PDF_PATH=""
+
+while [[ $# -gt 0 ]]; do
+  case $1 in
+    --html)    HTML="$2";      shift 2 ;;
+    --title)   TITLE="$2";     shift 2 ;;
+    --author)  AUTHOR="$2";    shift 2 ;;
+    -o)        OUTPUT="$2";    shift 2 ;;
+    --pdf)     PDF_PATH="$2";  shift 2 ;;
+    *) echo "Unknown option: $1"; exit 1 ;;
+  esac
+done
+
+if [ -z "$HTML" ]; then
+  echo "Error: --html is required"
+  exit 1
+fi
+
+# Step 1: HTML → PDF
+if [ -z "$PDF_PATH" ]; then
+  PDF_PATH="/tmp/aia-build-$(date +%s).pdf"
+  echo "Rendering HTML → PDF..."
+  node "$HTML2PDF" "$HTML" "$PDF_PATH"
+fi
+
+# Step 2: Pack into .AIA
+echo "Packing .AIA..."
+"$AIA_CLI" pack \
+  --html "$HTML" \
+  --pdf "$PDF_PATH" \
+  --title "$TITLE" \
+  --author "$AUTHOR" \
+  -o "$OUTPUT"
+
+echo "Done → $OUTPUT"

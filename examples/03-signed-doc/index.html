@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Signed Annual Report</title>
+    <style>
+        @page { margin: 72px; }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Georgia', serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 60px 40px;
+            background: #fff;
+            color: #222;
+            line-height: 1.7;
+        }
+        header {
+            border-bottom: 3px solid #1a1a1a;
+            padding-bottom: 20px;
+            margin-bottom: 40px;
+        }
+        h1 {
+            font-size: 2.2rem;
+            margin: 0 0 8px;
+            letter-spacing: -0.5px;
+        }
+        .meta {
+            font-family: system-ui, sans-serif;
+            color: #555;
+            font-size: 0.9rem;
+        }
+        h2 {
+            font-size: 1.4rem;
+            margin-top: 36px;
+            margin-bottom: 14px;
+            color: #1a1a1a;
+        }
+        p { margin: 0 0 14px; }
+        .highlight {
+            background: #f4f4f4;
+            border-left: 4px solid #333;
+            padding: 16px 20px;
+            margin: 24px 0;
+        }
+        .highlight p { margin: 0; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            font-family: system-ui, sans-serif;
+            font-size: 0.95rem;
+        }
+        th, td {
+            text-align: left;
+            padding: 10px 12px;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background: #fafafa;
+            font-weight: 600;
+            color: #333;
+        }
+        .signature-block {
+            margin-top: 60px;
+            padding-top: 24px;
+            border-top: 2px solid #1a1a1a;
+            font-family: system-ui, sans-serif;
+            font-size: 0.85rem;
+            color: #444;
+        }
+        .badge {
+            display: inline-block;
+            background: #1a1a1a;
+            color: #fff;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Annual Report 2025</h1>
+        <div class="meta">Prepared by the AIA Team &middot; Fiscal Year Ending December 31, 2025</div>
+    </header>
+
+    <h2>Executive Summary</h2>
+    <p>
+        This document presents a summary of organizational performance, strategic initiatives,
+        and forward-looking statements for the fiscal year 2025. It is issued as a cryptographically
+        signed <strong>.aia</strong> archive to guarantee authenticity and tamper-evidence.
+    </p>
+
+    <div class="highlight">
+        <p><strong>Key Takeaway:</strong> Revenue grew 24% year-over-year, driven by adoption of the AIA document format across enterprise and consumer workflows.</p>
+    </div>
+
+    <h2>Financial Highlights</h2>
+    <table>
+        <tr><th>Metric</th><th>2024</th><th>2025</th><th>Change</th></tr>
+        <tr><td>Total Revenue</td><td>$2.4M</td><td>$3.0M</td><td style="color:#2a7a2a">+24%</td></tr>
+        <tr><td>Operating Cost</td><td>$1.8M</td><td>$2.0M</td><td style="color:#7a2a2a">+11%</td></tr>
+        <tr><td>Net Profit</td><td>$0.6M</td><td>$1.0M</td><td style="color:#2a7a2a">+66%</td></tr>
+        <tr><td>Documents Signed</td><td>12,400</td><td>38,200</td><td style="color:#2a7a2a">+208%</td></tr>
+    </table>
+
+    <h2>Strategic Outlook</h2>
+    <p>
+        Looking ahead to 2026, the organization will prioritize internationalization of the AIA viewer,
+        expanded cryptographic signing options (including hardware-backed keys), and partnerships with
+        archival institutions for long-term document preservation.
+    </p>
+
+    <div class="signature-block">
+        <div class="badge">Digitally Signed</div>
+        <p>
+            This document was signed by <strong>AIA Team</strong>.<br>
+            Use <code>aia verify signed-report.aia</code> to confirm authenticity.
+        </p>
+    </div>
+</body>
+</html>

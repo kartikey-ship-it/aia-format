@@ -1,0 +1,12 @@
+# Public Key Placeholder
+
+The AIA CLI `keygen` command stores the secret scalar in `signing-key.txt`.
+The corresponding public key is NOT included in that file.
+
+To obtain the public key for verification distribution, either:
+
+1. Run `./target/release/aia inspect signing-key.txt` (if the CLI supports public-key derivation).
+2. Generate a separate public key from the signing key using the project's signing utilities.
+
+Distribute the public key to anyone who needs to verify documents signed with
+this key pair.

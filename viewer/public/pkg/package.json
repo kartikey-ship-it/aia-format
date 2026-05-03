@@ -1,0 +1,16 @@
+{
+  "name": "aia-wasm",
+  "type": "module",
+  "description": "WASM bindings for AIA document parsing",
+  "version": "0.1.0",
+  "files": [
+    "aia_wasm_bg.wasm",
+    "aia_wasm.js",
+    "aia_wasm.d.ts"
+  ],
+  "main": "aia_wasm.js",
+  "types": "aia_wasm.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}

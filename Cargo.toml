@@ -1,0 +1,11 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/aia-core",
+    "crates/aia-wasm",
+    "crates/aia-cli",
+    "crates/aia-desktop/src-tauri",
+]
+
+[workspace.dependencies]
+aia-core = { path = "crates/aia-core" }

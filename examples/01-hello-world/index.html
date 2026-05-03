@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hello AIA</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 700px;
+            margin: 60px auto;
+            padding: 0 24px;
+            line-height: 1.6;
+            color: #333;
+            background: #fafafa;
+        }
+        h1 {
+            color: #1a1a1a;
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+        .tagline {
+            color: #666;
+            font-size: 1.1rem;
+            margin-bottom: 2rem;
+        }
+        .box {
+            background: #fff;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+        code {
+            background: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'SF Mono', Monaco, monospace;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <h1>Hello AIA</h1>
+    <p class="tagline">Your first Authenticated Internet Archive document.</p>
+
+    <div class="box">
+        <p>
+            This is a simple, self-contained <strong>.aia</strong> document. It consists of a single HTML file
+            that was packed using the AIA CLI tool into a signed, tamper-evident archive.
+        </p>
+        <p>
+            The <code>.aia</code> format is designed to make web documents portable, trustworthy, and easy to share.
+            Every document includes metadata (title, author, creation time), supports optional digital signatures
+            for authenticity, and can bundle multiple assets like CSS, JavaScript, and images.
+        </p>
+        <p>
+            In this example, all styling is inline within the HTML file. For larger documents, you can split
+            styles and scripts into separate files and pack them together with the CLI.
+        </p>
+    </div>
+</body>
+</html>
